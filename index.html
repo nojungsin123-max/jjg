@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>딱 하나 습관</title>
-<meta name="claude:search" content="ADHD가 있는 사람을 위한 한국어 습관 앱. 지금 할 습관 하나만 크게 보여 주고, 줄어드는 원판 타이머로 2분만 시작하게 돕는다. 습관마다 계기와 작게 하는 버전을 정하고, 아침·낮·저녁으로 나눠 체크하며, 연속 기록 대신 최근 2주 칸으로 돌아본다. 습관 트래커, 루틴 체크리스트, 해빗 트래커.">
+<meta name="claude:search" content="ADHD가 있는 사람을 위한 한국어 습관 앱. 지금 할 습관 하나만 크게 보여 주고, 줄어드는 원판 타이머로 2분만 시작하게 돕는다. 습관마다 계기와 작게 하는 버전을 정하고, 아침·낮·저녁으로 나눠 체크하며, 연속 기록 대신 최근 2주 칸으로 돌아본다. 습관을 하면 찹쌀떡 캐릭터 말랑이가 기운을 얻어 한강, 찜질방 같은 곳으로 나들이를 다녀와 기념품을 모은다. 습관 트래커, 루틴 체크리스트, 해빗 트래커.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -15,6 +15,7 @@
   --accent:#E03E26; --accent-ink:#FFFFFF;
   --done:#14724F; --done-soft:#BCE0CF;
   --focus-bg:#14202B; --focus-ink:#F3F6F8; --focus-muted:#A9B8C4; --focus-line:#34444F;
+  --pet:#FFF4E0; --pet-ink:#2A2118;
   --display:"Black Han Sans","IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
 }
@@ -72,7 +73,27 @@ claude-header,.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .acts .go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-size:19px;flex:1 1 150px}
 .acts .go:hover{filter:brightness(1.08)}
 .acts .later{border-color:transparent;color:var(--focus-muted);font-weight:500;text-decoration:underline;text-underline-offset:4px}
-.praise{background:var(--done-soft);color:var(--ink);border-radius:10px;padding:10px 14px;font-weight:700;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.pet{display:flex;align-items:center;gap:14px;border-top:1px solid var(--focus-line);padding-top:16px;min-width:0}
+.pet svg{width:76px;height:68px;flex:none}
+.pet.happy svg{animation:hop .5s ease-in-out 2}
+.pet .body{fill:var(--pet)}
+.pet .face{stroke:var(--pet-ink);fill:none;stroke-width:2.6;stroke-linecap:round}
+.pet .dot{fill:var(--pet-ink)}
+.pet .cheek{fill:var(--accent);opacity:.45}
+.pinfo{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.say{font-weight:700;font-size:16px;overflow-wrap:anywhere}
+.pet.happy .say{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.bar{height:8px;border-radius:99px;background:var(--focus-line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pet);border-radius:99px}
+.pmeta{font-size:13px;color:var(--focus-muted)}
+@keyframes hop{50%{transform:translateY(-8px)}}
+.trips{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.trip{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;min-width:0}
+.trip small{color:var(--muted);font-size:12px}
+.trip b{font-weight:700;overflow-wrap:anywhere}
+.trip.got{border-color:var(--done);background:var(--done-soft)}
+.trip.next{border-style:dashed;border-color:var(--ink)}
+.trip.lock b{color:var(--muted)}
 @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{border:1.5px solid var(--focus-line);background:transparent;color:var(--focus-ink);border-radius:999px;padding:10px 16px;min-height:44px;font-weight:500}
@@ -145,7 +166,7 @@ fieldset.field{border:0;margin:0;padding:0}
 .del{border:0;background:transparent;color:var(--accent);text-decoration:underline;text-underline-offset:3px;padding:10px 4px;min-height:44px}
 .warn{color:var(--muted);font-size:13px;margin:0}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){.praise{animation:none}}
+@media (prefers-reduced-motion:reduce){.pet.happy svg,.pet.happy .say{animation:none}}
 </style>
 </head>
 <body>
@@ -161,6 +182,7 @@ fieldset.field{border:0;margin:0;padding:0}
     <div class="side">
       <section class="panel" id="list"></section>
       <section class="panel" id="hist"></section>
+      <section class="panel" id="trips"></section>
       <p class="status" id="status"></p>
     </div>
   </div>
@@ -212,8 +234,10 @@ var STARTERS=[
   {name:'5분 걷기',cue:'집에 오는 길에',tiny:'신발만 신기',slot:'pm'},
   {name:'내일 할 일 1개 적기',cue:'자기 전에',tiny:'한 단어만',slot:'pm'}
 ];
-var PRAISE=['좋아요. 그거면 충분해요.','시작이 제일 어려운 부분이었어요.','하나 끝. 도장 쾅.','오늘의 나, 한 건 했다.','해냈네요. 다음 건 천천히.'];
-var PRAISE_SMALL=['작게 해도 한 건 한 거예요.','끊기지 않았어요. 그게 중요해요.','오늘 같은 날엔 이게 정답이에요.'];
+var PRAISE=['좋아, 그거면 충분해.','시작이 제일 어려운 건데 해냈네.','하나 끝. 도장 쾅!','오늘의 너, 한 건 했다.','해냈네. 다음 건 천천히 하자.'];
+var PRAISE_SMALL=['작게 해도 똑같이 한 거야.','안 끊겼어. 그게 중요해.','오늘 같은 날엔 이게 정답이야.'];
+var TRIPS=[['편의점','삼각김밥'],['한강','돗자리'],['분식집','떡볶이 컵'],['찜질방','양머리 수건'],['전통시장','호떡'],['노래방','탬버린'],['남산','자물쇠'],['야구장','응원 막대'],['붕어빵 노점','붕어빵 세 마리'],['부산 바다','조개껍데기'],['경주','첨성대 엽서'],['제주','귤 한 봉지'],['설악산','단풍잎'],['독도','갈매기 깃털']];
+var PER=3;
 
 var S={habits:[],log:{},dirty:{h:[],l:[]}};
 var ui={skipped:[],timer:null,praise:'',skipDay:''};
@@ -328,6 +352,10 @@ function setLog(hid,val){
   if(val){(S.log[date]=S.log[date]||{})[hid]=val}else if(S.log[date])delete S.log[date][hid];
   touch('l',date+'|'+hid);
 }
+function doneCount(){
+  var n=0;Object.keys(S.log).forEach(function(d){Object.keys(S.log[d]).forEach(function(h){if(S.log[d][h])n++})});
+  return n;
+}
 function sorted(){
   var idx={am:0,day:1,pm:2};
   return S.habits.slice().sort(function(a,b){return idx[a.slot]-idx[b.slot]||a.order-b.order});
@@ -348,6 +376,8 @@ function complete(h,val){
   if(ui.timer&&ui.timer.hid===h.id)stopTimer();
   var pool=val===1?PRAISE_SMALL:PRAISE;
   ui.praise=pool[Math.floor(Math.random()*pool.length)];
+  var n=doneCount()+1;
+  if(n%PER===0&&n/PER<=TRIPS.length){var tr=TRIPS[n/PER-1];ui.praise=tr[0]+'에 다녀왔어. '+tr[1]+' 가져왔어!'}
   clearTimeout(complete.t);complete.t=setTimeout(function(){ui.praise='';renderFocus()},5000);
   setLog(h.id,val);
 }
@@ -395,8 +425,7 @@ function el(tag,attrs,kids){
 function slotName(s){return SLOTS.filter(function(x){return x[0]===s})[0][1]}
 
 function renderFocus(){
-  var box=document.getElementById('focus'),kids=[];
-  if(ui.praise)kids.push(el('div',{class:'praise',text:ui.praise}));
+  var box=document.getElementById('focus'),kids=[],say,mood='idle';
   var all=sorted(),h=pickFocus();
   if(!all.length){
     kids.push(el('div',{class:'eyebrow',text:'처음이라면'}));
@@ -406,13 +435,16 @@ function renderFocus(){
       return el('button',{type:'button',text:s.name,onclick:function(){addHabit(s)}});
     })));
     kids.push(el('div',{class:'acts'},[el('button',{type:'button',text:'직접 만들기',onclick:function(){openDlg(null)}})]));
+    say='안녕, 나는 말랑이야. 하나만 골라 줘.';
   }else if(!h){
     var doneN=all.filter(function(x){return stateOf(x.id)}).length;
     if(doneN===all.length){
       kids.push(el('div',{class:'eyebrow',text:'오늘 '+doneN+'개 모두 끝'}));
       kids.push(el('h1',{class:'calm',text:'오늘 몫은 다 했어요'}));
       kids.push(el('p',{class:'note',text:'더 하지 않아도 됩니다. 내일 또 하나씩 보여 드릴게요.'}));
+      say='오늘 다 했네. 이제 놀자.';
     }else{
+      say='쉬어도 돼. 나 어디 안 가.';
       kids.push(el('div',{class:'eyebrow',text:'미뤄 둔 습관 '+ui.skipped.length+'개'}));
       kids.push(el('h1',{class:'calm',text:'지금은 쉬어도 괜찮아요'}));
       kids.push(el('div',{class:'acts'},[el('button',{type:'button',class:'go',text:'미룬 것 다시 보기',onclick:function(){ui.skipped=[];render()}})]));
@@ -422,7 +454,9 @@ function renderFocus(){
     kids.push(el('div',{class:'eyebrow',text:'지금 딱 하나 · '+slotName(h.slot)}));
     if(h.cue)kids.push(el('div',{class:'cue',text:h.cue}));
     kids.push(el('h1',{text:h.name}));
+    say={am:'왔어? 하나만 하자.',day:'지금 이거 하나만 해 보자.',pm:'늦었지. 작게만 해도 돼.'}[nowSlot()];
     if(t){
+      say=t.over?'시간 끝! 잘 버텼어.':'나도 옆에서 같이 할게.';mood=t.over?'idle':'focus';
       var left=Math.max(0,t.end-Date.now()),s=Math.ceil(left/1000);
       var disc=el('div',{class:'disc',id:'disc',role:'img','aria-label':'남은 시간 원판'});
       disc.style.setProperty('--p',(left/t.total).toFixed(4));
@@ -448,6 +482,36 @@ function renderFocus(){
       ]));
     }
   }
+  if(ui.praise){say=ui.praise;mood='happy'}
+  kids.push(petStrip(say,mood));
+  box.replaceChildren.apply(box,kids);
+}
+function petStrip(say,mood){
+  var eyes=mood==='happy'?'<path class="face" d="M25 40q4-6 8 0M47 40q4-6 8 0"/>'
+    :mood==='focus'?'<path class="face" d="M25 40h8M47 40h8"/>'
+    :'<circle class="dot" cx="29" cy="39" r="3"/><circle class="dot" cx="51" cy="39" r="3"/>';
+  var mouth=mood==='happy'?'<path class="face" d="M35 46q5 6 10 0"/>':'<path class="face" d="M37 47q3 2 6 0"/>';
+  var wrap=el('div',{class:'pet'+(mood==='happy'?' happy':'')});
+  wrap.innerHTML='<svg viewBox="0 0 80 72" role="img" aria-label="말랑이"><path class="body" d="M6 50C6 26 20 8 40 8s34 18 34 42c0 13-11 17-34 17S6 63 6 50z"/><ellipse class="cheek" cx="21" cy="47" rx="5" ry="3"/><ellipse class="cheek" cx="59" cy="47" rx="5" ry="3"/>'+eyes+mouth+'</svg>';
+  var n=doneCount(),trips=Math.floor(n/PER),into=n%PER,bar=el('i');
+  bar.style.width=(into/PER*100)+'%';
+  var next=trips<TRIPS.length?TRIPS[trips][0]:'동네 산책';
+  wrap.appendChild(el('div',{class:'pinfo'},[
+    el('div',{class:'say',text:say}),
+    el('div',{class:'bar'},[bar]),
+    el('div',{class:'pmeta',text:'말랑이 · '+(PER-into)+'개 더 하면 '+next+' 나들이'})
+  ]));
+  return wrap;
+}
+function renderTrips(){
+  var box=document.getElementById('trips'),got=Math.min(TRIPS.length,Math.floor(doneCount()/PER));
+  var kids=[el('h2',{},['말랑이의 나들이 기념품',el('small',{text:got+' / '+TRIPS.length})])];
+  kids.push(el('div',{class:'trips'},TRIPS.map(function(t,i){
+    if(i<got)return el('div',{class:'trip got'},[el('small',{text:t[0]}),el('b',{text:t[1]})]);
+    if(i===got)return el('div',{class:'trip next'},[el('small',{text:'다음 나들이'}),el('b',{text:t[0]})]);
+    return el('div',{class:'trip lock'},[el('small',{text:'아직'}),el('b',{text:'?'})]);
+  })));
+  kids.push(el('p',{class:'empty',text:'습관을 '+PER+'번 할 때마다 말랑이가 한 곳씩 다녀옵니다. 작게 해도 똑같이 셉니다. 쉰 날에도 말랑이는 아프거나 떠나지 않습니다.'}));
   box.replaceChildren.apply(box,kids);
 }
 
@@ -465,7 +529,7 @@ function renderList(){
       var st=stateOf(h.id);
       return el('div',{class:'row'+(st===2?' full':st===1?' small':'')},[
         el('button',{type:'button',class:'check','aria-pressed':String(!!st),'aria-label':h.name+(st?' 완료 취소':' 완료'),text:st===1?'½':'✓',
-          onclick:function(){if(st)setLog(h.id,0);else complete(h,2)}}),
+          onclick:function(){if(st){ui.praise='';setLog(h.id,0)}else complete(h,2)}}),
         el('div',{class:'rtext'},[
           el('span',{class:'rname',text:h.name}),
           el('span',{class:'rsub',text:st===2?'했음':st===1?'작게 했음':(h.cue||'')})
@@ -516,7 +580,7 @@ function renderStatus(){
 function render(){
   var d=new Date(),wk='일월화수목금토'[d.getDay()];
   document.getElementById('today').textContent=(d.getMonth()+1)+'월 '+d.getDate()+'일 '+wk+'요일';
-  renderFocus();renderList();renderHist();renderStatus();
+  renderFocus();renderList();renderHist();renderTrips();renderStatus();
 }
 
 /* ---------- 습관 편집 ---------- */
